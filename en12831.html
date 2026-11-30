@@ -18,9 +18,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1.38.1">
-<link rel="stylesheet" href="css/vent.css?v=1.38.1">
-<link rel="stylesheet" href="css/clim.css?v=1.38.1">
+<link rel="stylesheet" href="css/style.css?v=1.39.0">
+<link rel="stylesheet" href="css/vent.css?v=1.39.0">
+<link rel="stylesheet" href="css/clim.css?v=1.39.0">
 <style>
 .enw p, .enw li { line-height: 1.55; }
 .enw ul, .enw ol { padding-left: 1.3em; margin: 6px 0 12px; }
@@ -31,6 +31,16 @@
 .enw .note { border-left: 3px solid var(--air); padding: 8px 12px; margin: 12px 0; color: var(--muted); }
 .enw .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .enw .flow b { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-weight: 500; }
+.enw .enin { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; margin: 8px 0 12px; }
+.enw .enin label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.enw input, .enw select { font: 15px var(--body); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 0; box-sizing: border-box; }
+.enw .entab { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+.enw .entab th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 6px; }
+.enw .entab td { padding: 3px 4px; }
+.enw .entab .en-n { width: 100%; } .enw .entab .en-a, .enw .entab .en-u, .enw .entab .en-x { width: 5.5em; }
+.enw .entab .en-o { font-size: 13px; color: var(--muted); }
+.enw button { font: 500 14px var(--body); color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.enw .enres { font-size: 16px; line-height: 1.6; }
 </style>
 </head>
 <body class="clim"><div class="cbg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -41,7 +51,53 @@
 <div class="cwrap enw">
   <h1>EN 12831-1:2017</h1>
   <p class="lead">Energy performance of buildings — Method for calculation of the design heat load — Part 1: Space heating load, Module M3-3. По-русски: расчётная тепловая нагрузка на отопление помещений и зданий. Европейский стандарт CEN, заменил EN 12831:2003.</p>
-  <p class="note">Здесь обзор, а не текст стандарта. Полный текст платный и защищён авторским правом, поэтому формул и таблиц нет. Номера разделов и приложений сверены с официальным оглавлением DIN EN 12831-1:2017-09. Для проектов в России расчёт ведут по российским сводам правил. EN 12831-1 нужен для зарубежных объектов и для сверки.</p>
+  <p class="note">Это не текст стандарта, а формулы с указанием источника у каждой. <b>[BSI]</b> — дословно по официальному ознакомительному фрагменту BS EN 12831-1:2017, стр. 48–57. <b>[ЧВУТ]</b> — по лекции Чешского технического университета по EN 12831-1:2017 (вторичный источник, перед выпуском проекта сверить с текстом стандарта). Номера разделов — по оглавлению DIN. Для проектов в России расчёт ведут по российским сводам правил. EN 12831-1 нужен для зарубежных объектов и для сверки.</p>
+
+  <details class="csec" open><summary><span>Калькулятор помещения</span><em>упрощённый метод, разд. 7 [BSI]</em></summary>
+    <div id="encalc" class="encalc">
+      <div class="enin">
+        <label><span>θ<sub>int,i</sub>, °C</span><input id="en-ti" inputmode="decimal" value="20"></label>
+        <label><span>θ<sub>e</sub>, °C</span><input id="en-te" inputmode="decimal" value="-15"></label>
+        <label><span>ΔU<sub>TB</sub>, Вт/(м²·К)</span><input id="en-tb" inputmode="decimal" value="0,05"></label>
+        <label><span>V<sub>i</sub>, м³</span><input id="en-v" inputmode="decimal" value="108"></label>
+        <label><span>n<sub>i</sub>, ч⁻¹</span><input id="en-n" inputmode="decimal" value="0,5"></label>
+        <label><span>Φ<sub>hu,i</sub>, Вт</span><input id="en-hu" inputmode="decimal" placeholder="0"></label>
+      </div>
+      <div class="tbw"><table class="entab"><thead><tr><th>Ограждение</th><th>A<sub>k</sub>, м²</th><th>U<sub>k</sub></th><th>Куда</th><th>tа / fx</th><th>Итог</th><th></th></tr></thead><tbody id="enrows"></tbody></table></div>
+      <p><button type="button" id="en-add">+ ограждение</button> <button type="button" id="en-ex">Пример ЧВУТ</button></p>
+      <p class="enres" id="en-res"></p>
+      <p class="note">Площади стен — по наружным размерам (п. 7.3.2). Если известны только внутренние: A<sub>k</sub> = f<sub>int-ext</sub>·A<sub>k,inner</sub> (ф. 52). Ограждения с разностью температур 4 K и меньше не учитываются. В разделе 7 принято θ<sub>e</sub> = θ<sub>e,Ref</sub>, а ρ·c<sub>p</sub> = 0,34 Вт·ч/(м³·К). Кратность n<sub>i</sub>, ΔU<sub>TB</sub> и fx берутся из национального приложения (A.3.2–A.3.4), без него — из приложения B.</p>
+    </div>
+  </details>
+
+  <details class="csec" open><summary><span>Упрощённый метод — формулы</span><em>разд. 7, 8 [BSI]</em></summary>
+    <p><b>Помещение, ф. 50:</b> Φ<sub>HL,i</sub> = Φ<sub>T,i</sub> + Φ<sub>V,i</sub> + Φ<sub>hu,i</sub>. Натоп Φ<sub>hu,i</sub> — по 6.3.4, если нужен.</p>
+    <p><b>Трансмиссия, ф. 51:</b> Φ<sub>T,i</sub> = Σ<sub>k</sub> A<sub>k</sub>·(U<sub>k</sub> + ΔU<sub>TB</sub>)·f<sub>x,k</sub>·(θ<sub>int,i</sub> − θ<sub>e</sub>). Учитываются только ограждения с разностью температур больше 4 K. Если мостики холода учтены иначе, например подробно по приложению C, то ΔU<sub>TB</sub> = 0 для этих частей.</p>
+    <p><b>Вентиляция, ф. 53:</b> Φ<sub>V,i</sub> = V<sub>i</sub>·n<sub>i</sub>·ρ·c<sub>p</sub>·(θ<sub>int,i</sub> − θ<sub>e</sub>), где ρ·c<sub>p</sub> = 0,34 Вт·ч/(м³·К), V<sub>i</sub> — внутренний объём воздуха.</p>
+    <p><b>Здание, ф. 54–56:</b> Φ<sub>HL,build</sub> = Φ<sub>T,build</sub> + Φ<sub>V,build</sub>, натоп не учитывается. Трансмиссия — по ф. 51, но только через наружную оболочку: к наружному воздуху, неотапливаемым помещениям и грунту. Вентиляция: V<sub>build</sub>·n<sub>build</sub>·0,34·(θ<sub>int,build</sub> − θ<sub>e</sub>).</p>
+  </details>
+
+  <details class="csec"><summary><span>Стандартный метод — трансмиссия</span><em>разд. 6.3.2 [ЧВУТ]</em></summary>
+    <p><b>Нагрузка помещения:</b> Φ<sub>HL,i</sub> = Φ<sub>T,i</sub> + Φ<sub>V,i</sub> + Φ<sub>hu,i</sub> − Φ<sub>gain,i</sub>. Натоп и постоянные теплопоступления — по желанию.</p>
+    <p><b>Трансмиссия:</b> Φ<sub>T,i</sub> = (H<sub>T,ie</sub> + H<sub>T,ia</sub> + H<sub>T,iae</sub> + H<sub>T,iaBE</sub> + H<sub>T,ig</sub>)·(θ<sub>int,i</sub> − θ<sub>e</sub>). Индексы: e — наружу; a — в соседнее отапливаемое помещение; ae — наружу через неотапливаемое; aBE — в соседнюю часть здания; g — в грунт.</p>
+    <p><b>Наружу:</b> H<sub>T,ie</sub> = Σ<sub>k</sub> A<sub>k</sub>·(U<sub>k</sub> + ΔU<sub>TB</sub>)·f<sub>U,k</sub>·f<sub>ie,k</sub>. Здесь f<sub>U,k</sub> — поправка на свойства конструкции и погоду, не учтённые в U. Её задаёт страна (A.2.2 [BSI]); для Центральной Европы она равна 1 [ЧВУТ]. Для H<sub>T,ie</sub> f<sub>ie,k</sub> = 1.</p>
+    <p><b>ΔU<sub>TB</sub>, Вт/(м²·К)</b> [ЧВУТ, значения по умолчанию]: 0,02 — новые здания с подтверждённой минимизацией мостиков сверх обычной практики; 0,05 — новые здания по обычным правилам; 0,15 — в основном внутреннее утепление, прерванное перекрытиями; 0,10 — все прочие.</p>
+    <p><b>В соседнее помещение:</b> H<sub>T,ia</sub> = Σ<sub>k</sub> A<sub>k</sub>·U<sub>k</sub>·f<sub>ia,k</sub>, где f<sub>ia,k</sub> = (θ<sub>int,i</sub> − θ<sub>ia</sub>)/(θ<sub>int,i</sub> − θ<sub>e</sub>).</p>
+    <p><b>В грунт</b> [ЧВУТ, U пола — по EN ISO 13370]: H<sub>T,ig</sub> = (A<sub>floor</sub>·U<sub>g</sub> + O<sub>g</sub>·Ψ<sub>g</sub>)·G<sub>w</sub>. Обозначения: O<sub>g</sub> — периметр пола; Ψ<sub>g</sub> — узел стена/пол, обычно 0,05–0,15 Вт/(м·К); G<sub>w</sub> — поправка на грунтовые воды: 1,0 при сухом грунте, 1,15 при уровне грунтовых вод меньше 1 м под полом.</p>
+    <ul>
+      <li>B′ = A<sub>g</sub>/(0,5·P), где P — открытый периметр плиты.</li>
+      <li>d<sub>t</sub> = w + λ<sub>g</sub>·(R<sub>si</sub> + R<sub>f</sub> + R<sub>se</sub>), где w — толщина наружных стен, R<sub>si</sub> = 0,17, R<sub>se</sub> = 0,04.</li>
+      <li>При d<sub>t</sub> &lt; B′: U = 2λ<sub>g</sub>/(πB′ + d<sub>t</sub>)·ln(πB′/d<sub>t</sub> + 1).</li>
+      <li>При d<sub>t</sub> ≥ B′: U = λ<sub>g</sub>/(0,457·B′ + d<sub>t</sub>).</li>
+      <li>λ<sub>g</sub>: глина 1,5; песок и гравий 2,0; скала 3,5 Вт/(м·К).</li>
+    </ul>
+    <p>По стандарту [BSI, A.2.3] страна дополнительно задаёт поправки f<sub>θann</sub> на годовой ход наружной температуры и f<sub>GW</sub> на грунтовые воды, а также упрощённый способ найти U<sub>equiv,k</sub> (приложение E). Их формулы в открытых источниках не найдены.</p>
+  </details>
+
+  <details class="csec"><summary><span>Стандартный метод — вентиляция и высокие помещения</span><em>6.3.3, 6.3.8</em></summary>
+    <p><b>Вентиляция, 6.3.3.</b> Расчёт ведётся по зонам. Учитываются инфильтрация через неплотности (по воздухопроницаемости), механический приток с его температурой, вытяжка, наружные воздухоприёмники (ATD), минимальный воздухообмен, ориентация и число открытых фасадов. Надёжной открытой записи этих формул не нашлось, поэтому здесь их нет. Кратности n<sub>min</sub> у разных авторов расходятся, их задаёт национальное приложение (A.2.11).</p>
+    <p><b>Высокие помещения, 6.3.8</b> [BSI, стр. 48]. При потолке от 4 м вместо θ<sub>int,i</sub> используют среднюю температуру воздуха θ*<sub>int,i</sub>. Она зависит от средней высоты помещения h<sub>i</sub>, градиента температуры воздуха G<sub>θ,air,i</sub> (К/м) у системы отопления, поправки Δθ<sub>rad</sub> между температурой воздуха и операционной температурой и высоты рабочей зоны h<sub>occup,i</sub>. Значения задаются по табл. A.3: воздушное отопление с дестратификацией и без, потолочные лучистые панели, тёмные и светлые излучатели, встроенные в конструкцию системы, радиаторы.</p>
+  </details>
 
   <details class="csec" open><summary><span>Из чего складывается нагрузка</span><em>разд. 6.3</em></summary>
     <p>В стандартном методе расчётная тепловая нагрузка помещения складывается из трёх частей:</p>
@@ -105,8 +161,9 @@
   <p><a href="clim.html">← Климатология</a></p>
 </div>
 <footer class="foot"><div class="fin"><p class="fcontact">По вопросам и дополнениям обращаться к автору сайта.</p><p class="fmeta">Telegram: <a href="https://t.me/MagiCad_HVAC" target="_blank" rel="noopener">@MagiCad_HVAC</a> · <span id="ver"></span></p></div></footer>
-<script src="js/data_norms.js?v=1.38.1"></script>
-<script src="js/feedback.js?v=1.38.1"></script>
+<script src="js/data_norms.js?v=1.39.0"></script>
+<script src="js/feedback.js?v=1.39.0"></script>
+<script src="js/en12831.js?v=1.39.0"></script>
 <script>try{document.getElementById('ver').textContent='v'+APP.ver+' · '+APP.date;}catch(e){}</script>
 </body>
 </html>
