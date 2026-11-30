@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EN 12831-1:2017 — Справочник инженера ОВиК</title>
+<meta name="description" content="EN 12831-1:2017 «Расчётная тепловая нагрузка на отопление»: что это, из чего состоит расчёт, разделы и приложения по официальному оглавлению, где купить текст.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Справочник инженера ОВиК">
+<meta property="og:title" content="EN 12831-1:2017 — расчётная тепловая нагрузка на отопление">
+<meta property="og:description" content="Обзор европейского стандарта расчёта теплопотерь помещений и зданий: разделы, методы, приложения, статус, где купить.">
+<meta property="og:image" content="https://magichvac.github.io/klapany/icon-512.png">
+<meta name="theme-color" content="#0a1226">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=1.38.0">
+<link rel="stylesheet" href="css/vent.css?v=1.38.0">
+<link rel="stylesheet" href="css/clim.css?v=1.38.0">
+<style>
+.enw p, .enw li { line-height: 1.55; }
+.enw ul, .enw ol { padding-left: 1.3em; margin: 6px 0 12px; }
+.enw .tocx { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.enw .tocx td { padding: 5px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+.enw .tocx td:first-child { white-space: nowrap; color: var(--air); width: 4.5em; }
+.enw .tbw { overflow-x: auto; }
+.enw .note { border-left: 3px solid var(--air); padding: 8px 12px; margin: 12px 0; color: var(--muted); }
+.enw .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.enw .flow b { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-weight: 500; }
+</style>
+</head>
+<body class="clim"><div class="cbg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<header class="top"><div class="tin">
+  <a class="brand" href="index.html">Справочник инженера ОВиК</a>
+  <nav class="pages" aria-label="Страницы справочника"><a href="index.html">Пожарная безопасность</a><a href="vent.html">Воздухообмены</a><a href="clim.html">Климатология</a></nav>
+</div></header>
+<div class="cwrap enw">
+  <h1>EN 12831-1:2017</h1>
+  <p class="lead">Energy performance of buildings — Method for calculation of the design heat load — Part 1: Space heating load, Module M3-3. По-русски: расчётная тепловая нагрузка на отопление помещений и зданий. Европейский стандарт CEN, заменил EN 12831:2003.</p>
+  <p class="note">Здесь обзор, а не текст стандарта. Полный текст платный и защищён авторским правом, поэтому формул и таблиц нет. Номера разделов и приложений сверены с официальным оглавлением DIN EN 12831-1:2017-09. Для проектов в России расчёт ведут по российским сводам правил. EN 12831-1 нужен для зарубежных объектов и для сверки.</p>
+
+  <details class="csec" open><summary><span>Из чего складывается нагрузка</span><em>разд. 6.3</em></summary>
+    <p>В стандартном методе расчётная тепловая нагрузка помещения складывается из трёх частей:</p>
+    <div class="flow"><b>Трансмиссионные потери, 6.3.2</b>+<b>Вентиляционные потери, 6.3.3</b>+<b>Мощность на натоп при прерывистом отоплении, 6.3.4</b></div>
+    <ul>
+      <li><b>Трансмиссия.</b> Потери через наружные ограждения, в неотапливаемые помещения, в грунт и в соседние помещения или здания с другой температурой. Учитываются мостики холода (A.2.1, прил. C) и поправки к U (A.2.2).</li>
+      <li><b>Вентиляция.</b> Инфильтрация через неплотности (воздухопроницаемость, показатель степени утечек), механическая вентиляция, минимальная кратность, распределение расхода между помещением и зоной, ориентация и число открытых фасадов, большие проёмы (прил. G).</li>
+      <li><b>Натоп.</b> Добавочная мощность там, где отопление работает с перерывами или ночным снижением. Оценивается по длительности перерыва или по падению температуры (прил. F).</li>
+      <li><b>Высокие помещения</b> (потолок от 4 м). Отдельный пункт 6.3.8 о влиянии системы отопления на нагрузку.</li>
+    </ul>
+  </details>
+
+  <details class="csec" open><summary><span>Три метода</span><em>разд. 6, 7, 8</em></summary>
+    <ol>
+      <li><b>Стандартный метод</b>, раздел 6: помещения, части здания и здание целиком. Основной расчёт.</li>
+      <li><b>Упрощённый для отдельного помещения</b>, раздел 7.</li>
+      <li><b>Упрощённый для здания в целом</b>, раздел 8.</li>
+    </ol>
+    <p>Раздел 9 описывает проверку: как результат используют для подбора отопительных приборов (9.2) и источников теплоты (9.3).</p>
+  </details>
+
+  <details class="csec"><summary><span>Приложения A и B: что задаёт страна</span><em>нормативное и справочное</em></summary>
+    <p>Стандарт входит в комплекс EPB (Module M3-3). Приложение A нормативное: оно задаёт, какие входные данные нужны и в каком виде. Приложение B справочное, в нём значения по умолчанию. Страна в национальном приложении может заменить их своими.</p>
+    <p>Там, в частности, климатические данные (A.4.1, B.4.1), внутренние расчётные температуры (A.4.2, B.4.2), теплоёмкость помещений, свойства воздуха, воздухопроницаемость, теплопоступления, упрощённые U.</p>
+    <p class="note">Наружная температура, внутренние температуры и коэффициенты берутся из национального приложения страны объекта. Значения по умолчанию из приложения B без проверки не применять.</p>
+  </details>
+
+  <details class="csec"><summary><span>Оглавление</span><em>по DIN EN 12831-1:2017-09</em></summary>
+    <div class="tbw"><table class="tocx">
+      <tr><td>1–4</td><td>Область применения, ссылки, термины, обозначения</td></tr>
+      <tr><td>5</td><td>Описание методов</td></tr>
+      <tr><td>6</td><td>Стандартный метод: нагрузка помещений, частей здания и зданий</td></tr>
+      <tr><td>6.3.1</td><td>Расчётная тепловая нагрузка</td></tr>
+      <tr><td>6.3.2</td><td>Трансмиссионные потери отапливаемого помещения</td></tr>
+      <tr><td>6.3.3</td><td>Вентиляционные потери</td></tr>
+      <tr><td>6.3.4</td><td>Добавочная мощность на натоп при прерывистом отоплении</td></tr>
+      <tr><td>6.3.5</td><td>Постоянная времени</td></tr>
+      <tr><td>6.3.6</td><td>Коэффициенты теплопередачи без температурной поправки</td></tr>
+      <tr><td>6.3.7</td><td>Наружная расчётная температура (климатические данные)</td></tr>
+      <tr><td>6.3.8</td><td>Влияние системы отопления в высоких помещениях (от 4 м)</td></tr>
+      <tr><td>7</td><td>Упрощённый метод для отдельного помещения</td></tr>
+      <tr><td>8</td><td>Упрощённый метод для здания</td></tr>
+      <tr><td>9</td><td>Проверка: подбор приборов и источников теплоты</td></tr>
+      <tr><td>Прил. A</td><td>Входные данные, структура для значений по умолчанию (нормативное)</td></tr>
+      <tr><td>Прил. B</td><td>Входные данные, значения по умолчанию (справочное)</td></tr>
+      <tr><td>Прил. C</td><td>Подробный учёт мостиков холода</td></tr>
+      <tr><td>Прил. D</td><td>Внутренние температуры соседних частей здания и неотапливаемых помещений</td></tr>
+      <tr><td>Прил. E</td><td>Эквивалентный коэффициент теплопередачи конструкций по грунту</td></tr>
+      <tr><td>Прил. F</td><td>Оценка мощности на натоп (к 6.3.4)</td></tr>
+      <tr><td>Прил. G</td><td>Наружный воздух через большие проёмы</td></tr>
+    </table></div>
+  </details>
+
+  <details class="csec"><summary><span>Статус и где взять текст</span><em>на 30.11.2026</em></summary>
+    <ul>
+      <li>Действует. Каталоги CEN и национальных органов отмечают его как текущую редакцию. Есть проект prEN 12831-1:2025, который должен его заменить, поэтому редакцию проверяй перед выпуском.</li>
+      <li>Купить можно как DIN EN 12831-1 (<a href="https://www.dinmedia.de/en/standard/din-en-12831-1/261292587" target="_blank" rel="noopener">DIN Media</a>), EVS-EN 12831-1 (<a href="https://www.evs.ee/en/evs-en-12831-1-2017" target="_blank" rel="noopener">EVS</a>), I.S. EN 12831-1 (<a href="https://shop.standards.ie/en-ie/standards/en-12831-1-2017-342671_saig_cen_cen_784655" target="_blank" rel="noopener">NSAI</a>), BS EN 12831-1 (BSI).</li>
+      <li>Бесплатно: <a href="https://www.din.de/de/mitwirken/normenausschuesse/nhrs/veroeffentlichungen/wdc-beuth:din21:261292587/toc-2748162/download" target="_blank" rel="noopener">оглавление от DIN (PDF)</a> и <a href="https://standards.iteh.ai/catalog/standards/cen/4c907284-01a1-4023-afef-c55a6c9ebc21/en-12831-1-2017" target="_blank" rel="noopener">ознакомительный фрагмент на iTeh</a>.</li>
+    </ul>
+  </details>
+  <p><a href="clim.html">← Климатология</a></p>
+</div>
+<footer class="foot"><div class="fin"><p class="fcontact">По вопросам и дополнениям обращаться к автору сайта.</p><p class="fmeta">Telegram: <a href="https://t.me/MagiCad_HVAC" target="_blank" rel="noopener">@MagiCad_HVAC</a> · <span id="ver"></span></p></div></footer>
+<script src="js/data_norms.js?v=1.38.0"></script>
+<script src="js/feedback.js?v=1.38.0"></script>
+<script>try{document.getElementById('ver').textContent='v'+APP.ver+' · '+APP.date;}catch(e){}</script>
+</body>
+</html>
