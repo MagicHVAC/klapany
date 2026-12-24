@@ -121,7 +121,7 @@ function p3sup(p, o, lift) {
 }
 
 function pdv3d(mode, p, o) {
-  if (!o || !isFinite(o.Lv) || !o.rows) return '';
+  if (!o || !isFinite(o.Lv) || !o.rows || mode === 'stair2') return '';
   return mode === 'smk' ? p3smk(p, o) : mode === 'tamb' && window.p3tamb ? p3tamb(p, o) : p3sup(p, o, mode === 'lift');
 }
 /* PNG для отчёта: SVG → canvas → data:image/png */

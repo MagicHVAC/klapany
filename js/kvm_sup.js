@@ -54,7 +54,10 @@ function supStair(d) {
   var hc = function (i) { return elev(i) + p.hd / 2; };
   o.q = Math.max(p.p - 1, 1); o.GsF = p.Gsm / o.q;
   var start, rows = [];
-  if (!p.noFloor1) {
+  if (p.zs >= 2) {
+    /* 1.40.0: зона над рассечкой (этажи zs…N) — МР п. 4.1.1: та же последовательность от её нижнего этажа, без выброса через наружный выход */
+    o.P1 = p.Pplus + Pw - g * hc(p.zs) * dro; o.Gsa = 0; start = p.zs;
+  } else if (!p.noFloor1) {
     /* 4.1.2: ЛК сообщается с 1-м этажом одинарной дверью — (33), (34) */
     o.P1 = p.Pplus + Pw - 0.5 * g * p.hd * dro;
     o.Gsa = Math.sqrt(2 * ros * (p.Pplus + o.Pw + 0.5 * g * p.hda * (o.roa - ros)) / ((p.nd * p.xid + p.xir + 1) / (p.Fda * p.Fda)));
@@ -88,12 +91,15 @@ function supStair(d) {
     var dPd = P - Pw + g * hc(i + 1) * dro, gd = p.Fd / Math.sqrt(o.Sd) * Math.sqrt(Math.max(dPd, 0)), w = winG(i + 1, P);
     G += gd + w.G; if (dPd > dpmax) dpmax = dPd; dPprev = dPd;
     rows.push({ i: i + 1, h: hc(i + 1), P: P, dPd: dPd, dG: gd, dGw: w.G, Gw: w.gw, G: G });
+    /* 1.40.0: вторая точка подачи на этаже mid.m (распределённая подача): выше неё по клетке идёт расход, меньший на mid.G */
+    if (p.mid && i + 1 === p.mid.m) { o.Pm = P; o.Gm = G; rows[rows.length - 1].Gin = p.mid.G; G -= p.mid.G; if (G < 0) { o.err.push('Нижняя подача больше расхода в клетке на этом этаже.'); G = 0; } }
   }
   var vN = G / (ros * p.Fs), dPN = 0.5 * p.xis * ros * vN * vN;
   rows[rows.length - 1].v = vN; rows[rows.length - 1].dPs = dPN;
+  if (p.mid) o.leakUp = rows.reduce(function (s, x) { return s + (x.i > p.mid.m ? x.dG + x.dGw : 0); }, 0);
   o.rows = rows; o.Gs = G; o.Ps = P + dPN; o.dpmax = dpmax;
-  o.hsN = p.N > 1 ? p.h1 + (p.N - 2) * p.hf : 0; /* 1.27.0: (94) hsN — между уровнями нижнего и верхнего этажей */
-  o.duct = supNet(G, o.roa, o.ta, p, o);
+  o.hsN = elev(p.N) - (p.zs >= 2 ? elev(p.zs) : 0); /* 1.27.0: (94) hsN — между уровнями нижнего и верхнего этажей */
+  o.duct = supNet(p.Gfan > 0 ? p.Gfan : G, o.roa, o.ta, p, o);
   o.Lv = 3600 * G / o.roa;
   o.PsvW = o.Ps + g * o.hsN * (o.roa - ros) + g * p.h0 * (o.roa - o.ror) + o.duct.P;
   o.Psv = 1.2 * o.PsvW / o.roa; /* (94): приведённое к стандартным условиям */

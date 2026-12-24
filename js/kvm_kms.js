@@ -1,6 +1,6 @@
 /* 1.23.0: сеть воздуховодов по участкам с набором элементов КМС — для расхода и давления всех систем ПДВ (ДП и ДВ).
    Потери участка: ΔP = R·l + Z, R = λ/Dэ·Pd, Z = Σξ·Pd, Pd = ρv²/2 (МР ВНИИПО п. 5.1, формулы (70)–(73)).
-   λ — по Кольбруку (smkLam), как во всём «Расчёте ПДВ» (сверено с отчётами КВМ); МР дают Альтшуля (73) — разница в пределах долей процента.
+   λ — по Альтшулю, МР (73) (smkLam; Кольбрук — переключателем), как во всём «Расчёте ПДВ» (сверено с отчётами КВМ); МР дают Альтшуля (73) — разница в пределах долей процента.
    КМС: по МР п. 5.1 — «по справочным данным [8]» (Идельчик И.Е. Справочник по гидравлическим сопротивлениям, 1975),
    КМС противопожарного клапана — «по техническим данным предприятия-изготовителя». Своих чисел ξ сайт не подставляет:
    значение вводит инженер, сайт запоминает его для этого элемента (угол, форма) и предлагает в следующий раз.
@@ -108,6 +108,7 @@ function kmsCompDef(c) { /* перенос прежних полей компе�
 function kmsEnsure(mode, p) {
   if (mode === 'smk') { if (!p.netOut) p.netOut = { add: 0, secs: [] }; if (!p.compNet && p.comp) p.compNet = kmsCompDef(p.comp); return p.netOut; }
   if (!p.net) p.net = kmsNetDef(p.duct);
+  if (mode === 'stair2' && !p.netUp) p.netUp = kmsNetDef(p.ductUp || p.duct);
   return p.net;
 }
 
@@ -168,6 +169,7 @@ function kmsOpt(list, v) { return list.map(function (o) { return '<option value=
 function kmsNum(v) { return v === '' || v == null || (typeof v === 'number' && !isFinite(v)) ? '' : String(v).replace(/"/g, '&quot;'); }
 function kmsForm(mode, p) {
   var net = kmsEnsure(mode, p), key = mode === 'smk' ? 'netOut' : 'net';
+  if (mode === 'stair2') return kmsBox('net', 'Сеть от воздухозабора до нижней зоны (ДП)', p.net) + kmsBox('netUp', 'Сеть от воздухозабора до верхней зоны (ДП)', p.netUp);
   return kmsBox(key, mode === 'smk' ? 'Сеть от вентилятора до выброса (ДВ)' : 'Сеть от воздухозабора до шахты или канала (ДП)', net);
 }
 function kmsBox(key, title, net) { return '<h3 class="nh">' + title + '</h3><div class="kms" id="kms-' + key + '">' + kmsInner(net, key) + '</div>'; }
@@ -262,13 +264,13 @@ function kmsClimApply(mode, p) {
 /* ---------- отчёт: таблица участков ---------- */
 function kmsRep(r, title) {
   if (!r || !r.rows.length) return '';
-  var f = rf, h = '<p class="rep-p"><b>' + title + '</b>. ΔP = R·l + Z; R = λ/D<sub>э</sub>·P<sub>d</sub>; Z = Σξ·P<sub>d</sub>; P<sub>d</sub> = ρv²/2 (МР ВНИИПО п. 5.1). ρ = ' + f(r.ro, 3) + ' кг/м³; G = ' + f(r.G, 3) + ' кг/с; λ — по Кольбруку; шероховатость: ' + KMS_MAT_SRC + '.</p>';
+  var f = rf, h = '<p class="rep-p"><b>' + title + '</b>. ΔP = R·l + Z; R = λ/D<sub>э</sub>·P<sub>d</sub>; Z = Σξ·P<sub>d</sub>; P<sub>d</sub> = ρv²/2 (МР ВНИИПО п. 5.1). ρ = ' + f(r.ro, 3) + ' кг/м³; G = ' + f(r.G, 3) + ' кг/с; ' + repLam() + '; шероховатость: ' + KMS_MAT_SRC + '.</p>';
   var br = r.branched;
   h += repT(['№'].concat(br ? ['От', 'Доля, %'] : []).concat(['Участок', 'Материал, k, мм', 'Сечение, мм', 'l, м', 'L, м³/ч', 'v, м/с', 'λ', 'R, Па/м', 'R·l, Па', 'Z, Па', 'ΔP, Па']).concat(br ? ['От вент., Па'] : []),
     r.rows.map(function (x) {
       return [x.i + (br && x.crit ? ' *' : '')].concat(br ? [x.up || 'вент.', f(x.q, 0)] : []).concat([esc(x.nm), x.mat + ', ' + f(x.eps, 2), x.rect ? f(x.a, 0) + '×' + f(x.b, 0) : '⌀' + f(x.a, 0), f(x.len, 1), f(x.L, 0), f(x.v, 2), f(x.lam, 4), f(x.R, 3), f(x.Rl, 2), f(x.Z, 2), f(x.P, 2)]).concat(br ? [f(x.Pp, 2)] : []);
     }), 'rep-net');
-  h += repT(['Участок', 'Элемент КМС', 'ξ', 'Источник ξ', 'шт.', 'Сечение для v, м²', 'v, м/с', 'P<sub>d</sub>, Па', 'Z, Па'], [].concat.apply([], r.rows.map(function (x) {
+  h += '<p class="rep-p">Местные сопротивления участков:</p>' + repT(['Участок', 'Элемент КМС', 'ξ', 'Источник ξ', 'шт.', 'Сечение для v, м²', 'v, м/с', 'P<sub>d</sub>, Па', 'Z, Па'], [].concat.apply([], r.rows.map(function (x) {
     return x.els.length ? x.els.map(function (e, j) { return [j ? '' : x.i + '. ' + esc(x.nm), esc(e.title), f(e.xi, 3), esc(e.src), e.n, e.F ? f(e.F, 3) + ' × ' + e.np : e.Fv ? f(e.Fv, 3) + ' (меньшее)' : 'воздуховода', f(e.v, 2), f(e.Pd, 2), f(e.Z, 2)]; }) : [[x.i + '. ' + esc(x.nm), 'нет местных сопротивлений', '', '', '', '', '', '', '0']];
   })));
   if (br) h += '<p class="rep-p">Сеть разветвлённая: давление — по самой нагруженной ветви (участки ' + r.path.join(' → ') + ', отмечены *).</p>';

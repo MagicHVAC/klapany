@@ -102,6 +102,7 @@ function p3rScene(mode, p, o) {
 function p3rPose(S, az, el) { var c = S.camera, t = S.target; c.position.set(t.x + S.R * Math.cos(el) * Math.sin(az), t.y + S.R * Math.sin(el), t.z + S.R * Math.cos(el) * Math.cos(az)); c.lookAt(t); }
 /* PNG для Word: 1360×960, сглаживание, тени */
 function pdv3rPng(mode, p, o, cb) {
+  if (mode === 'stair2') return cb(null); /* 1.40.0: 2 зоны — плоская схема */
   pdv3rLoad(function (ok) {
     if (!ok) return cb('');
     try {

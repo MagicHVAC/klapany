@@ -17,8 +17,10 @@ function repIn(rows) {
     rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="c">' + (r[1] || '') + '</td><td>' + r[2] + '</td><td class="c">' + (r[3] || '') + '</td></tr>'; }).join('') + '</tbody></table>';
 }
 /* формула: название, запись, подстановка, результат */
-function repF(name, f, sub, res) {
-  return '<div class="rep-f"><div class="rep-fn">' + name + '</div><div class="rep-fx">' + f + (sub ? ' = ' + sub : '') + (res ? ' = <b>' + res + '</b>' : '') + '</div></div>';
+function repF(name, f, sub, res) { /* 1.41.0: «=» — только между равными; пояснение и подстановка со своим «=» — через «;», вывод словом — через «→» */
+  var tx = function (x) { return String(x == null ? '' : x).replace(/<[^>]+>/g, ''); }, own = function (x) { return /[=≤≥→]|[а-яё]{5,}/.test(tx(x)); }, s1 = own(sub) ? '; ' : ' = ';
+  var s2 = /^(кг|м|Па)\//.test(tx(res)) ? ', ' : !sub && !/[=≤≥]/.test(tx(f)) && !/[а-яё]{5,}/.test(tx(f)) ? ' = ' : own(res) || own(sub) ? ' → ' : !sub && !/=/.test(tx(f)) ? ': ' : ' = ';
+  return '<div class="rep-f"><div class="rep-fn">' + name + '</div><div class="rep-fx">' + f + (sub ? s1 + sub : '') + (res ? s2 + '<b>' + res + '</b>' : '') + '</div></div>';
 }
 /* 1.23.3: без переноса и вправо — только числа; длинный текст переносится (иначе таблица уходила за край листа Word) */
 function repIsNum(x) { return /^[\s\d,.+\-−—×⌀*()%]*$/.test(String(x == null ? '' : x).replace(/<[^>]+>/g, '')); }
@@ -29,7 +31,10 @@ function repT(head, rows, cls) {
 function repSum(items) {
   return '<div class="rep-sum">' + items.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div>'; }).join('') + '</div>';
 }
-function repNote(o) { return (o.warn && o.warn.length) ? '<div class="rep-note"><b>Замечания</b><ul>' + o.warn.map(function (w) { return '<li>' + w + '</li>'; }).join('') + '</ul></div>' : ''; }
+/* 1.41.0: отчёт читает экспертиза — советы инженеру (o.tip) остаются на экране, обращения на «ты» — в неопределённой форме */
+var REP_INF = { 'роверь': 'роверить', 'опусти': 'опустить', 'величь': 'величить', 'меньши': 'меньшить', 'одбери': 'одобрать', 'раздели': 'разделить', 'разбей': 'разбить', 'адай': 'адать' };
+function repInf(t) { return String(t).replace(/([а-яёА-ЯЁ]*)(роверь|опусти|величь|меньши|одбери|раздели|разбей|адай)(?![а-яё])/g, function (m, a, b) { return a + REP_INF[b]; }); }
+function repNote(o) { var ws = (o.warn || []).filter(function (w) { return (o.tip || []).indexOf(w) < 0; }).map(repInf); return ws.length ? '<div class="rep-note"><b>Замечания</b><ul>' + ws.map(function (w) { return '<li>' + w + '</li>'; }).join('') + '</ul></div>' : ''; }
 var REP_M = 'МР ВНИИПО к СП 7.13130.2013 (2013), СП 7.13130.2013 с Изм. № 1–3';
 /* 1.27.0: МР (89), (90), (94), (96) — давление вентилятора приводится к стандартным условиям (ρ = 1,2 кг/м³) для подбора по каталогу */
 function repPsv(o, ro, rn, fn) {
@@ -41,7 +46,7 @@ function repLam() { return (typeof SMK_COLEBROOK !== 'undefined' && SMK_COLEBROO
 function repSmk(p, o) {
   var V = +p.variant, cor = V === 0, n = 0, VN = ['коридор, холл, одноуровневый вестибюль — смежные с горящим помещением (МР 3.2.1)', 'многоуровневый вестибюль, молл, атриум — смежные с горящим помещением (МР 3.2.2)', 'зал, атриум — из горящего помещения (МР 3.1.1, 3.1.2)', 'атриум, очаг под галереей на уровне основания (МР 3.1.2, (9))', 'закрытая автостоянка, рампа (МР 3.1.2)'], h = repHead('Расчёт системы вытяжной противодымной вентиляции', p, REP_M);
   h += repSum([['Подача вентилятора', rf(o.Lv, 0) + ' м³/ч', 'при ' + rf(o.tFan, 0) + ' °C'], ['Давление вентилятора', rf(o.Psv, 0) + ' Па', 'приведённое (МР (' + (o.Pvf ? '90' : '89') + ')); рабочее ' + rf(o.PsvW, 0) + ' Па'], ['Удалять дыма', rf(o.G, 2) + ' кг/с', rf(o.L, 0) + ' м³/ч'],
-    ['Дымоприёмных устройств', 'не менее ' + o.Nmin, 'шаг ≥ ' + rf(o.Lmin, 2) + ' м'], o.comp ? ['Компенсация: вентилятор', rf(o.comp.Lv, 0) + ' м³/ч', rf(o.comp.Psv, 0) + ' Па при ' + rf(p.tComp, 0) + ' °C'] : ['Компенсация', rf(o.La, 0) + ' м³/ч', 'n = ' + rf(o.nDis, 2) + ', при ' + rf(p.tComp, 0) + ' °C']]);
+    o.gr ? ['Решётки дымоудаления (ДПУ)', o.gr.n + ' шт. ' + grMM(o.gr.g.a) + '×' + grMM(o.gr.g.b) + ' мм', (o.nsys > 1 ? 'на каждую из ' + o.nsys + ' систем; ' : '') + 'шаг ≥ ' + rf(o.gr.Lmin, 2) + ' м'] : ['Дымоприёмных устройств', 'не менее ' + o.Nmin, 'шаг ≥ ' + rf(o.Lmin, 2) + ' м'], o.comp ? ['Компенсация: вентилятор', rf(o.comp.Lv, 0) + ' м³/ч', rf(o.comp.Psv, 0) + ' Па при ' + rf(p.tComp, 0) + ' °C'] : ['Компенсация', rf(o.La, 0) + ' м³/ч', 'n = ' + rf(o.nDis, 2) + ', при ' + rf(p.tComp, 0) + ' °C']]);
   h += repSec(++n, 'Исходные данные');
   var rows = [['Вариант', '', VN[V], '']].concat(cor ? [['Здание', '', p.living ? 'жилое' : 'общественное', '']] : []).concat([
     [V === 1 ? 'Защищаемый объём a × b × h' : 'Горящее помещение a × b × h', '', rf(p.L, 2) + ' × ' + rf(p.W, 2) + ' × ' + rf(p.H, 2), 'м'], ['Температура в помещении', 'tr', rf(p.tr, 0), '°C'], ['Низ дымового слоя от пола', 'Hнз', rf(p.hNz, 2), 'м']]);
@@ -69,7 +74,7 @@ function repSmk(p, o) {
       repF('Максимальная среднеобъёмная температура (' + (o.prv ? '13' : '14') + ')', o.prv ? 'T<sub>0max</sub> = T<sub>r</sub> + 940·exp(0,0047·g<sub>0</sub> − 0,141)' : 'T<sub>0max</sub> = T<sub>r</sub> + 224·g<sub>k</sub><sup>0,528</sup>', '', rf(o.T0max, 0) + ' K') +
       repF('Газы из горящего помещения (15)', 'T<sub>0</sub> = 0,8·T<sub>0max</sub>', '', rf(o.T0, 0) + ' K') +
       repF('Средняя температура слоя в коридоре (16)', 'T<sub>sm</sub> = T<sub>r</sub> + 1,22·(T<sub>0</sub> − T<sub>r</sub>)·(2h<sub>sm</sub> + A<sub>c</sub>/l<sub>c</sub>)/l<sub>c</sub>·[1 − exp(−0,58·l<sub>c</sub>/(2h<sub>sm</sub> + A<sub>c</sub>/l<sub>c</sub>))]', 'h<sub>sm</sub> = ' + rf(o.hsm, 2) + ' м', rf(o.Tsm, 1) + ' K') +
-      repF('Массовый расход (17)', 'G<sub>ПГ</sub> = k<sub>sm</sub>·A<sub>d</sub>·H<sub>d</sub><sup>1/2</sup>', rf(o.ksm, 1) + ' · ' + rf(p.dA, 2) + ' · ' + rf(p.dH, 2) + '<sup>1/2</sup>', rf(o.G, 3) + ' кг/с');
+      repF('Массовый расход (17)', 'G<sub>ПГ</sub> = k<sub>sm</sub>·A<sub>d</sub>·H<sub>d</sub><sup>1/2</sup>', rf(o.ksm, 1) + ' · ' + rf(p.dA, 2) + ' · ' + rf(p.dH, 2) + '<sup>1/2</sup>', rf(o.Gall, 3) + ' кг/с');
   } else {
     var Qr = p.r * o.Qf;
     h += (V === 4 ? repF('Мощность очага (МР 3.1.2)', 'Q<sub>f</sub> = 5,0 МВт × число ярусов', '5000 · ' + o.tiers, rf(o.Qf, 0) + ' кВт')
@@ -84,12 +89,13 @@ function repSmk(p, o) {
       : repF('Геометрический комплекс (МР 3.2.2)', 'a = 2,4·A<sub>w</sub><sup>2/5</sup>·H<sub>w</sub><sup>1/5</sup> − 2,1·H<sub>w</sub>', '2,4 · ' + rf(p.wA, 2) + '<sup>0,4</sup> · ' + rf(p.wH, 2) + '<sup>0,2</sup> − 2,1 · ' + rf(p.wH, 2), rf(o.aw, 3) + ' м') +
         repF('Конвективная колонка из проёма (18)', 'G<sub>k</sub> = 0,68·(A<sub>w</sub>·H<sub>w</sub><sup>1/2</sup>)<sup>1/3</sup>·(Z<sub>w</sub> + a)<sup>5/3</sup> + 1,59·A<sub>w</sub>·H<sub>w</sub><sup>1/2</sup>, Z<sub>w</sub> = H<sub>нз</sub> − (низ проёма + H<sub>w</sub>)', 'Z<sub>w</sub> = ' + rf(o.Zw, 2) + ' м', rf(o.Gk, 3) + ' кг/с')) +
       repF('Температура колонки и слоя (4)', 'T<sub>k</sub> = T<sub>r</sub> + r·Q<sub>f</sub>/(c<sub>pk</sub>·G<sub>k</sub>); α = 0,01163·exp(0,0023·(T<sub>sm</sub> − 273))', 'T<sub>k</sub> = ' + rf(o.Tk, 0) + ' K; α = ' + rf(o.alpha, 4), 'T<sub>sm</sub> = ' + rf(o.Tsm, 1) + ' K') +
-      repF('Массовый расход — режим (12), без интегрирования (2)', 'G<sub>ПГ</sub> = G<sub>k</sub>', '', rf(o.G, 3) + ' кг/с');
+      repF('Массовый расход — режим (12), без интегрирования (2)', 'G<sub>ПГ</sub> = G<sub>k</sub>', '', rf(o.Gall, 3) + ' кг/с');
   }
+  if (o.nsys > 1) h += repF('На одну систему (систем — ' + o.nsys + ')', 'G<sub>ПГ</sub> = G<sub>ПГ,общ</sub>/' + o.nsys, rf(o.Gall, 3) + ' / ' + o.nsys, rf(o.G, 3) + ' кг/с; дальше расчёт — на одну систему');
   h += repF('Объёмный расход', 'L<sub>ПГ</sub> = G<sub>ПГ</sub>/ρ<sub>ПГ</sub>·3600, ρ<sub>ПГ</sub> = 353/T<sub>sm</sub>', rf(o.G, 3) + ' / ' + rf(353 / o.Tsm, 3) + ' · 3600', rf(o.L, 0) + ' м³/ч');
   h += repSec(++n, 'Сеть вытяжной противодымной вентиляции');
   h += repF('Открытый клапан на этаже пожара', 'ΔP<sub>кл</sub> = ½·(ζ<sub>кл</sub> + ζ′)·V<sub>кл</sub>²·ρ<sub>ПГ</sub>, F<sub>кл</sub> = (a − 50)·(b − 50)', 'F<sub>кл</sub> = ' + rf(o.Fkl, 4) + ' м²; V<sub>кл</sub> = ' + rf(o.vkl, 2) + ' м/с; ½ · (' + rf(o.zkl, 2) + ' + ' + rf(p.segs[0].nodeZ, 2) + ') · ' + rf(o.vkl, 2) + '² · ' + rf(353 / o.Tsm, 3), rf(o.dPkl, 2) + ' Па') +
-    '<p class="rep-p">Подсосы: через стенки — (ρ<sub>в</sub>/3600)·S·0,032·ΔP<sup>0,65</sup> (МР прил. 3 п. 1), через закрытые клапаны — (85) F<sub>кл</sub>·(|P<sub>Ш</sub>|/S<sub>дп</sub>)<sup>1/2</sup>, S<sub>дп</sub> — ' + (p.Skl > 0 ? 'по паспорту ' + rf(p.Skl, 0) : 'по МР прил. 3 при температуре газа участка') + ' м³/кг; давление по участкам — (83): P<sub>i+1</sub> = P<sub>i</sub> − ΔP<sub>тр</sub> + g·h·(ρ<sub>r</sub> − ρ<sub>i</sub>); смешение — по массе; ' + repLam() + '; теплопотери через стенки не учтены (МР 5.1.5 допускает при падении t < 1 К; в запас по объёму).</p>';
+    '<p class="rep-p">' + (o.gr ? 'К давлению у этажа пожара добавлено сопротивление узла ДПУ ' + rf(o.gr.dP, 1) + ' Па. ' : '') + 'Подсосы: через стенки — (ρ<sub>в</sub>/3600)·S·0,032·ΔP<sup>0,65</sup> (МР прил. 3 п. 1), через закрытые клапаны — (85) F<sub>кл</sub>·(|P<sub>Ш</sub>|/S<sub>дп</sub>)<sup>1/2</sup>, S<sub>дп</sub> — ' + (p.Skl > 0 ? 'по паспорту ' + rf(p.Skl, 0) : 'по МР прил. 3 при температуре газа участка') + ' м³/кг; давление по участкам — (83): P<sub>i+1</sub> = P<sub>i</sub> − ΔP<sub>тр</sub> + g·h·(ρ<sub>r</sub> − ρ<sub>i</sub>); смешение — по массе; ' + repLam() + '; теплопотери через стенки не учтены (МР 5.1.5 допускает при падении t < 1 К; в запас по объёму).</p>';
   h += repT(['Участок', 'P<sub>Ш</sub>, Па', 'Подсос клапана, кг/с', 'Подсос стенок, кг/с', 'G<sub>Ш</sub>, кг/с', 'T, K', 'ρ, кг/м³', 'v, м/с', 'λ', 'ΔP<sub>Ш</sub>, Па'], o.rows.map(function (r) {
     return [r.i + (r.open ? ' (пожар)' : r.last ? ' (верх)' : ''), rf(r.P, 2), rf(r.gKl, 5), rf(r.gH + r.gV, 5), rf(r.G, 4), rf(r.T, 1), rf(r.ro, 3), rf(r.ver.v, 2), rf(r.ver.lam, 4), rf(r.ver.dp, 2)];
   }), 'rep-net');
@@ -108,11 +114,12 @@ function repSmk(p, o) {
     repF('5. Объёмный расход дыма из помещения', 'V<sub>sm</sub> = G<sub>ПГ</sub>/ρ<sub>sm</sub>, ρ<sub>sm</sub> = 353/T<sub>sm</sub>', rf(o.G, 3) + ' / ' + rf(o.ro, 4), rf(Vs, 3) + ' м³/с') +
     repF('6. Число ДПУ', 'N = V<sub>sm</sub>/V<sub>1max</sub> → округление вверх до целого', rf(Vs, 3) + ' / ' + rf(o.V1, 3) + ' = ' + rf(Nx, 2), 'N<sub>min</sub> = ' + o.Nmin + ' шт.') +
     repF('7. Наименьшее расстояние между ДПУ (Е.2)', 'L<sub>min</sub> = 0,9·V<sub>1max</sub><sup>1/2</sup>', '0,9 · ' + rf(o.V1, 3) + '<sup>1/2</sup>', rf(o.Lmin, 2) + ' м') +
-    '<p class="rep-p">Кроме расчёта проверь требования СП 7.13130 к расстановке ДПУ (зона обслуживания одного устройства) — принимается большее из чисел. Формулы — СП 7.13130.2013, приложение Е (обязательное), введено Изменением № 3 (приказ МЧС России от 27.03.2025 № 251): Е.1 — V<sub>max</sub> и N<sub>min</sub> = G<sub>sm</sub>/(ρ<sub>sm</sub>·V<sub>max</sub>) с округлением в большую сторону; Е.2 — L<sub>min</sub>. Сверено с действующей редакцией 07.11.2026.</p>';
+    '<p class="rep-p">Число ДПУ принимается не меньше требуемого по зоне обслуживания одного устройства (СП 7.13130, п. 7.8, 7.9). Формулы — СП 7.13130.2013, приложение Е (обязательное), введено Изменением № 3 (приказ МЧС России от 27.03.2025 № 251): Е.1 — V<sub>max</sub> и N<sub>min</sub> = G<sub>sm</sub>/(ρ<sub>sm</sub>·V<sub>max</sub>) с округлением в большую сторону; Е.2 — L<sub>min</sub>. Сверено с действующей редакцией 07.11.2026.</p>';
   h += repSec(++n, 'Компенсирующая подача воздуха');
   h += repF('Массовый расход (65)', 'G<sub>a</sub> = G<sub>sm</sub>/(1 − n), −0,3 ≤ n ≤ 0,3', rf(o.G, 3) + ' / (1 − ' + rf(o.nDis, 2) + ')', rf(o.Gac, 3) + ' кг/с (допустимо ' + rf(o.GaMin, 2) + ' … ' + rf(o.GaMax, 2) + ')') +
     repF('Объёмный расход при ' + rf(p.tComp, 0) + ' °C (66)', 'L<sub>a</sub> = 3600·G<sub>a</sub>/ρ<sub>a</sub>', '3600 · ' + rf(o.Gac, 3) + ' / ' + rf(o.roComp, 3), rf(o.La, 0) + ' м³/ч');
   if (o.comp && window.repComp) h += repComp(p, o);
+  if (o.gr) h += grRep(p, o, ++n);
   return repSup('<div class="rep">' + h + repNote(o) + '</div>');
 }
 
@@ -217,7 +224,7 @@ var REP_CSS = '@page Section1{size:21cm 29.7cm;margin:2cm 1cm 2cm 2cm}div.Sectio
   '.rep-hd td:first-child{width:22%;font-weight:bold}.rep-h{font-size:13pt;margin:14pt 0 6pt}.n{text-align:right;white-space:nowrap}.c{text-align:center}' +
   '.rep-sum{margin:8pt 0}.rep-sum div{border:0.5pt solid #000;padding:3pt 6pt;margin:0 0 3pt}.rep-sum span{display:block;font-size:9.5pt}.rep-sum b{font-size:13pt}.rep-sum small{font-size:9.5pt;margin-left:6pt}' +
   '.rep-net td,.rep-net th{font-size:8pt;padding:1pt 2pt}' +
-  '.rep-x{font-family:Arial}.rep-f{margin:4pt 0}.rep-fn{font-size:10.5pt;color:#333}.rep-fx{font-size:12pt;margin-left:12pt}.rep-p{font-size:10.5pt}.rep-note{border:0.5pt solid #000;padding:4pt 8pt;margin-top:10pt;font-size:10.5pt}';
+  '.rep-x{font-family:Arial}.rep-f{margin:4pt 0}.rep-fn{font-size:10.5pt;color:#333;page-break-after:avoid}.rep-h{page-break-after:avoid}.rep-fx{font-size:12pt;margin-left:12pt}.rep-p{font-size:10.5pt}.rep-note{border:0.5pt solid #000;padding:4pt 8pt;margin-top:10pt;font-size:10.5pt}';
 /* 1.22.5: Word не понимает плитки сводки (div/span) — склеивал «Подача вентилятора15569 м³/ч». Для Word сводка — таблица */
 function repSumWord(html) {
   /* 1.23.3: плитки без вложенных div — берём ровно их; прежняя «ленивая» выборка до <h3/<table съедала вставленную схему и исходные данные */
@@ -234,6 +241,18 @@ function repPages(rep, imgs) {
     return REP_PB + '<h3 class="rep-h" style="text-align:center;page-break-after:avoid;margin-top:0">' + x.title + '</h3><p style="text-align:center"><img src="' + x.png + '" width="' + (x.w || 680) + '"' + (x.ar ? ' height="' + Math.round((x.w || 680) * x.ar) + '"' : '') + ' style="width:' + ((x.w || 680) / 680 * 18).toFixed(1) + 'cm' + (x.ar ? ';height:' + ((x.w || 680) / 680 * 18 * x.ar).toFixed(1) + 'cm' : '') + '"></p>' + (x.note ? '<p class="rep-p" style="text-align:center">' + x.note + '</p>' : '');
   }).join('');
   return rep.replace('<h3 class="rep-h">1.', pics + REP_PB + '<h3 class="rep-h">1.');
+}
+/* 1.41.0: PDF — печать отдельного документа браузером («Сохранить как PDF»): текст настоящий, ищется и копируется, А4, номера страниц */
+var REP_PDF = '@page{size:A4;margin:15mm 10mm 15mm 20mm;@bottom-right{content:"стр. " counter(page) " из " counter(pages);font:9pt "Times New Roman",serif}}' +
+  'body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}thead{display:table-header-group}tr,img,.rep-f,.rep-note{break-inside:avoid}.rep-h{break-after:avoid}.rep-pb{break-before:page;height:0}img{max-width:100%}sup,sub{line-height:0}';
+function repPdfHtml(html, file) {
+  return '<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>' + esc(file) + '</title><style>' + REP_CSS.replace(/@page Section1\{[^}]*\}div\.Section1\{[^}]*\}/, '') + REP_PDF + '</style></head><body>' + repSumWord(html).split(REP_PB).join('<div class="rep-pb"></div>') + '</body></html>';
+}
+function repPdf(html, file) {
+  var old = document.getElementById('rep-pdf'); if (old) old.remove();
+  var f = document.createElement('iframe'), t = document.title; f.id = 'rep-pdf'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.onload = function () { setTimeout(function () { document.title = file; f.contentWindow.focus(); f.contentWindow.print(); setTimeout(function () { document.title = t; }, 1500); }, 200); };
+  f.srcdoc = repPdfHtml(html, file); document.body.appendChild(f);
 }
 function repDoc(html, file) {
   html = repSumWord(html);

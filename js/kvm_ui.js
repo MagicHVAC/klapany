@@ -9,7 +9,7 @@ var kf = function (v, n) { return dpuFmt(v, n === undefined ? 2 : n); };
 function kvDefSmk() {
   var segs = [];
   for (var i = 0; i < 15; i++) segs.push({ vw: 800, vh: 300, nodeZ: 3.5, hA: 0.8, hB: 0.3, hL: i === 14 ? 0 : 1, hZ: 0, vA: 0.8, vB: 0.3, vL: 3, vZ: i === 0 || i === 14 ? 0 : 0.09 });
-  return { name: 'Коридор', system: 'ДУ1', variant: 0, living: false, L: 5.2, W: 3.77, H: 2.4, Ff: 19.6, doors: [[0.9, 2.1], [2.3, 2.4]], hNz: 1.15, tr: 22, Fo: 9,
+  return { name: 'Коридор', system: 'ДУ1', nsys: 1, gr: window.grDef ? grDef() : null, variant: 0, living: false, L: 5.2, W: 3.77, H: 2.4, Ff: 19.6, doors: [[0.9, 2.1], [2.3, 2.4]], hNz: 1.15, tr: 22, Fo: 9,
     qp: 600, Q: 14, v: 0.015, psi: 0.0137, cL: 43.43, cA: 112.8, dA: 1.89, dH: 2.1, cH: 2.3, eta: 0.8, r: 0.75, tOut: 28, tComp: -13, wind: 6.2,
     gW: 6, gH: 4, wA: 4, wH: 2.5, wZ: 0, tiers: 1, dExitH: 2.2, Plim: 1000, nDis: 0, lamCol: false,
     segs: segs, typ: kvTypDef(), segMode: 'typ', comp: window.compDef ? compDef() : null, Skl: 0, eps: 0.0001, endExhaust: false, ductRes: 100, vOut: 20, dpuH: 2.3, dpuW: 800, dpuB: 400, dpuType: 2 };
@@ -24,7 +24,7 @@ function kvDefLift() {
     Fdl: 1.8, Fdr: 1.8, hdl: 2, nc: 1, m: 1, xil: 0, xid: 2.44, Fk: 2.5, Fls: 4.25, Sdl: 0, Sdr: 0, muGap: 0.65,
     Pplus: 20, h0: 3, duct: { a: 800, b: 800, rect: true, len: 2.33, eps: 0.1, xi: 2 }, air: { ta: -13, tr: 18, va: 6.2, kww: 0.8, kw0: -0.6 } };
 }
-function kvDef(m) { return m === 'stair' ? kvDefStair() : m === 'lift' ? kvDefLift() : m === 'tamb' && window.tbDef ? tbDef() : kvDefSmk(); }
+function kvDef(m) { return m === 'stair2' ? st2Def() : m === 'stair' ? kvDefStair() : m === 'lift' ? kvDefLift() : m === 'tamb' && window.tbDef ? tbDef() : kvDefSmk(); }
 
 /* ---------- схема полей: [путь, подпись, тип, подсказка] ---------- */
 var KV_F = {
@@ -72,6 +72,8 @@ var KV_F = {
     ['Вентилятор', [['Pplus', 'P+ — избыточное давление, Па'], ['h0', 'h0l — от воздухозабора до оголовка, м']]]
   ]
 };
+KV_F.stair2 = st2Form(KV_F.stair);
+KV_F.smk.splice(KV_F.smk.length - 1, 0, GR_F);
 function kvGet(p, k) { return k.split('.').reduce(function (a, x) { return a == null ? a : a[x]; }, p); }
 function kvSet(p, k, v) { var a = k.split('.'), o = p; for (var i = 0; i < a.length - 1; i++) o = o[a[i]]; o[a[a.length - 1]] = v; }
 function kvDoorsTxt(d) { return (d || []).map(function (x) { return String(x[0]).replace('.', ',') + 'x' + String(x[1]).replace('.', ','); }).join('; '); }
@@ -102,17 +104,21 @@ var KV_TYP = [
 var KV_WIN = function (p) { return !!p.windows; };
 var KV_UG = function (p) { return p.part === 'ug'; }, KV_OG = function (p) { return p.part !== 'ug'; }, KV_WIN_OG = function (p) { return p.part !== 'ug' && !!p.windows; };
 var KV_V = function () { var a = [].slice.call(arguments); return function (p) { return a.indexOf(+p.variant) >= 0; }; };
+var KV_GR = function (p) { return !!(p.gr && p.gr.on); }, KV_NGR = function (p) { return !KV_GR(p); };
 var KV_COR = KV_V(0), KV_HALL = KV_V(1, 2, 3);
 var KV_VIS = { smk: { living: KV_COR, doorsTxt: KV_COR, qp: KV_COR, cL: KV_COR, cA: KV_COR, cH: KV_COR, dA: KV_COR, dH: KV_COR,
   Q: KV_V(0, 1, 2, 3), Ff: KV_V(1, 2, 3, 4), psi: KV_HALL, Fo: KV_HALL, eta: KV_HALL, r: KV_V(1, 2, 3, 4),
-  wA: KV_V(1), wH: KV_V(1), wZ: KV_V(1), gW: KV_V(3), gH: KV_V(3), tiers: KV_V(4), dExitH: KV_V(4),
-  vOut: function (p) { return !!p.endExhaust; } },
+  wA: KV_V(1), wH: KV_V(1), wZ: KV_V(1), gW: KV_V(3), gH: KV_V(3), tiers: KV_V(4),
+  vOut: function (p) { return !!p.endExhaust; }, dExitH: function (p) { return +p.variant === 4 || (+p.variant > 0 && KV_GR(p)); },
+  'gr.shape': function (p) { return KV_GR(p) && +p.variant === 0; }, dpuH: KV_NGR, dpuW: KV_NGR, dpuB: KV_NGR, dpuType: KV_NGR, 'comp.vA': KV_NGR, 'comp.vB': KV_NGR, 'comp.gF': KV_NGR, 'comp.gZ': KV_NGR },
   stair: { Fw: KV_WIN_OG, winVar: KV_WIN_OG, winVal: KV_WIN_OG, windows: KV_OG, outerExit: KV_OG, noFloor1: KV_OG, N: KV_OG, h1: KV_OG, hf: KV_OG, NUG: KV_UG, hUG: KV_UG, ugFeed: KV_UG, zUG: function (p) { return p.part === 'ug' || !!p.noFloor1; } },
+  stair2: { Fw: KV_WIN, winVar: KV_WIN, winVal: KV_WIN, zUG: function (p) { return !!p.noFloor1; }, systemUp: function (p) { return p.sys !== 'one'; }, K: function (p) { return p.way !== 'dist'; }, light: function (p) { return p.way !== 'dist'; }, mF: function (p) { return p.way === 'dist'; }, Gn: function (p) { return p.way === 'dist'; } },
   tamb: { tsf: function (p) { return !!p.heat; }, vd: function (p) { return !!p.openDoor; } },
   lift: { hallUG: function (p) { return p.NUG > 0; }, ugShare: function (p) { return p.NUG > 0; }, hUG: function (p) { return p.NUG > 0; } } };
 /* 1.27.2: видимость полей — сразу при вводе числа, без перерисовки формы (иначе теряется курсор) */
 function kvVisRefresh() { [].forEach.call(document.querySelectorAll('#kv-form [data-kv]'), function (e) { var f = e.closest('.stf'); if (f) f.hidden = !kvVis(KV.p, e.dataset.kv); }); }
-var KV_REDRAW = { part: 1, noFloor1: 1, variant: 1, endExhaust: 1, windows: 1, heat: 1, openDoor: 1 };
+['fix', 'maxW', 'maxB', 'n', 'kf', 'z', 'brL', 'brH', 'pdW', 'pdH', 'pdN'].forEach(function (k) { KV_VIS.smk['gr.' + k] = KV_GR; });
+var KV_REDRAW = { 'gr.on': 1, part: 1, sys: 1, way: 1, noFloor1: 1, variant: 1, endExhaust: 1, windows: 1, heat: 1, openDoor: 1 };
 function kvVis(p, k) { var m = KV_VIS[KV.mode], f = m && m[k]; return !f || f(p); }
 function kvField(p, f) {
   var id = 'kv-' + f[0].replace('.', '_'), v = f[0] === 'doorsTxt' ? kvDoorsTxt(p.doors) : kvGet(p, f[0]), hid = kvVis(p, f[0]) ? '' : ' hidden';
@@ -142,6 +148,7 @@ function kvForm() {
   if (!KV_F.tamb && window.TB_F) KV_F.tamb = TB_F;
   var gs = KV_F[KV.mode], lg = gs.filter(function (g) { return /Клапаны и выброс|Вентилятор/.test(g[0]); })[0] || gs[gs.length - 1]; if (!lg[1].some(function (f) { return f[0] === 'lamCol'; })) lg[1].push(KV_LAM);
   if (p.lamCol === undefined) p.lamCol = false;
+  if (KV.mode === 'smk') { if (!p.gr) p.gr = grDef(false); if (!p.nsys) p.nsys = 1; } /* старые файлы: ДПУ — как заданы */
   if (window.kmsEnsure) kmsEnsure(KV.mode, p);
   KV_F[KV.mode].forEach(function (g, gi) {
     if (gi === 1 && window.kmsClimForm) h += kmsClimForm(KV.mode, p);
@@ -175,9 +182,9 @@ PAGES.pdv = (function (old) {
   return function () {
     if (!KV.p) KV.p = kvDef(KV.mode);
     return '<h1>Расчёт противодымной вентиляции</h1><p class="lead">Система целиком по методике ВНИИПО к СП 7.13130: введи данные системы — получишь подачу и давление вентилятора, отчёт с формулами и Word.</p>' +
-      '<div class="vntabs" role="tablist">' + [['smk', 'Дымоудаление', 'коридор, зал'], ['stair', 'Лестничная клетка', 'подпор, п. 4.1'], ['lift', 'Лифтовая шахта', 'подпор, п. 4.2'], ['tamb', 'Тамбур-шлюз', 'подпор, зона безопасности']].map(function (t) {
+      '<div class="vntabs" role="tablist">' + [['smk', 'Дымоудаление', 'коридор, зал'], ['stair', 'Лестничная клетка', 'подпор, п. 4.1'], ['stair2', 'Лестница: 2 зоны', 'рассечка или 2 подачи'], ['lift', 'Лифтовая шахта', 'подпор, п. 4.2'], ['tamb', 'Тамбур-шлюз', 'подпор, зона безопасности']].map(function (t) {
         return '<button type="button" data-kvm="' + t[0] + '"' + (t[0] === KV.mode ? ' class="on"' : '') + '>' + t[1] + '<small>' + t[2] + '</small></button>'; }).join('') + '</div>' +
-      '<div class="dpbtns"><button type="button" class="eibtn" id="kv-new">Новый (пример)</button><button type="button" class="eibtn" id="kv-doc">Скачать отчёт в Word</button>' + (window.kvfBtns ? kvfBtns() : '') + '</div>' +
+      '<div class="dpbtns"><button type="button" class="eibtn" id="kv-new">Новый (пример)</button><button type="button" class="eibtn" id="kv-doc">Скачать отчёт в Word</button><button type="button" class="eibtn kv-pdf">Отчёт в PDF</button>' + (window.kvfBtns ? kvfBtns() : '') + '</div>' +
       (window.kvpBlock ? '<div id="kvp">' + kvpBlock() + '</div>' : '') +
       '<div class="kvlay"><div class="kvL" id="kv-form">' + kvForm() + '</div><aside class="kvR"><div class="kvRh">Результат</div><div class="barres stres" id="kv-res"></div>' + kvDlBtns() +
       '<a class="kvgo" href="#kv-rep">К отчёту с формулами ↓</a></aside></div><div id="kv-rep"></div>' + kvDlBtns() +
@@ -193,8 +200,9 @@ function kvRun(mode, p) {
     if (mode !== 'smk' && o && o.Psv > 1000) (o.warn = o.warn || []).push('Давление вентилятора ' + Math.round(o.Psv) + ' Па — больше 1000 Па: СП 60.13330.2020 п. 9.13 — без обоснования не допускается; высотные здания — зонировать по высоте (границы зон — технические этажи).');
     return o; };
   if (window.kmsEnsure) kmsEnsure(mode, p);
-  try { o = mode === 'smk' ? smkCalc(p) : mode === 'stair' ? supStair(p) : mode === 'tamb' ? tbCalc(p) : supLift(p); } catch (e) { o = { err: ['Ошибка расчёта: ' + e.message], warn: [] }; }
+  try { o = mode === 'smk' ? smkCalc(p) : mode === 'stair' ? supStair(p) : mode === 'stair2' ? st2Calc(p) : mode === 'tamb' ? tbCalc(p) : supLift(p); } catch (e) { o = { err: ['Ошибка расчёта: ' + e.message], warn: [] }; }
   if (mode === 'smk' && window.compCalc && isFinite(o.Lv)) { try { compCalc(p, o); } catch (x) { o.warn.push('Компенсация: ошибка расчёта — ' + x.message); } }
+  if (mode === 'smk' && o.gr && isFinite(o.Lv)) o.grVars = grVariants(p);
   return after(o);
 }
 /* 1.23.3: кнопки скачивания рядом с результатом и в конце отчёта (инженер: «где скачать расчёт?») */
@@ -216,7 +224,7 @@ function kvImgs(mode, p, o, cb) {
   };
   next(0);
 }
-function kvDlBtns() { return '<div class="dpbtns kvdl"><button type="button" class="eibtn on kv-doc">Скачать расчёт в Word</button>' + (window.kvpBlock ? '<button type="button" class="eibtn kvp-save">В проект «все системы»</button>' : '') + (window.kvfBtns ? kvfBtns() : '') + '</div>'; }
+function kvDlBtns() { return '<div class="dpbtns kvdl"><button type="button" class="eibtn on kv-doc">Скачать расчёт в Word</button><button type="button" class="eibtn on kv-pdf" title="Откроется окно печати: выбери «Сохранить как PDF»">Расчёт в PDF для экспертизы</button>' + (window.kvpBlock ? '<button type="button" class="eibtn kvp-save">В проект «все системы»</button>' : '') + (window.kvfBtns ? kvfBtns() : '') + '</div>'; }
 function kvCalc() {
   if (!$('#kv-form')) return;
   var p = KV.p, o = kvRun(KV.mode, p);
@@ -224,7 +232,9 @@ function kvCalc() {
   if (window.kvpAuto) kvpAuto();
   var h = '';
   if (o.err && o.err.length) h += o.err.map(function (e) { return vnC('Ошибка', 'Проверь данные', e, 'warn'); }).join('');
-  if (isFinite(o.Lv)) {
+  if (KV.mode === 'stair2' && isFinite(o.Lv)) h += st2Cards(p, o);
+  else if (isFinite(o.Lv)) {
+    if (o.nsys > 1) h += vnC('Систем дымоудаления', o.nsys + ' одинаковых', 'Все числа ниже — на одну систему. Дыма всего ' + kf(o.Gall, 2) + ' кг/с.');
     h += vnC('Вентилятор: подача', kf(o.Lv, 0) + ' м³/ч', KV.mode === 'smk' ? 'Lv = GШ/ρN·3600 = ' + kf(o.GN, 4) + ' / ' + kf(o.roN, 4) + ' · 3600; t перед вентилятором ' + kf(o.tFan, 0) + ' °C' : 'Lv = 3600·G/ρa = 3600 · ' + kf(o.Gs || o.Gl, 2) + ' / ' + kf(o.roa, 2), 'final');
     h += vnC('Вентилятор: давление', kf(o.Psv, 0) + ' Па', (isFinite(o.PsvW) ? 'приведённое к 1,2 кг/м³ — для подбора по каталогу; в рабочих условиях ' + kf(o.PsvW, 0) + ' Па. ' : '') + (KV.mode === 'smk' ? 'Psv = 1,2·(PN + Pd' + (o.Pvf ? ' + 0,5ρN·vf²' : '') + ')/ρN — МР (' + (o.Pvf ? '90' : '89') + ')' : KV.mode === 'tamb' ? 'Psv = Pш верх + PN + g(h0s + hN)(ρa − ρsf) + ΔPвв + ΔPtop' : 'статическое, по (94)/(96)'), 'final');
     if (KV.mode === 'lift' && o.ug && isFinite(o.ug.Lv)) h += vnC('Подземная часть: вентилятор', kf(o.ug.Lv, 0) + ' м³/ч · ' + kf(o.ug.Psv, 0) + ' Па', 'МР 4.2.5, (55)–(58), (95), (96) — отдельная система; доля расхода основного этажа ' + kf(o.ug.share * 100, 0) + ' % (п. 4.2.6); рабочее ' + kf(o.ug.PsvW, 0) + ' Па', 'final');
@@ -235,16 +245,19 @@ function kvCalc() {
     }
     if (KV.mode === 'smk') {
       h += vnC('Удалять дыма', kf(o.G, 2) + ' кг/с', kf(o.L, 0) + ' м³/ч при Tsm = ' + kf(o.Tsm, 0) + ' K; подсосы в сети +' + kf(o.Ga, 3) + ' кг/с');
-      h += vnC('ДПУ', o.Nmin + ' шт.', 'N = Vsm/V1max = ' + kf(o.G / o.ro, 2) + ' / ' + kf(o.V1, 2) + ' = ' + kf(o.G / o.ro / o.V1, 2) + ' → вверх до целого; V1max = 4,16·γ·d^5/2·[(Tsm − Tr)/Tr]^1/2, γ = ' + kf(o.gamma, 1) + ', d = ' + kf(o.d, 2) + ' м; Lmin = ' + kf(o.Lmin, 2) + ' м (СП 7 прил. Е)' + (o.d < 2 * o.dpuD ? '; d < 2D — ДПУ велико или стоит низко' : ''));
+      if (o.gr) h += grCards(p, o); else h += vnC('ДПУ', o.Nmin + ' шт.', 'N = Vsm/V1max = ' + kf(o.G / o.ro, 2) + ' / ' + kf(o.V1, 2) + ' = ' + kf(o.G / o.ro / o.V1, 2) + ' → вверх до целого; V1max = 4,16·γ·d^5/2·[(Tsm − Tr)/Tr]^1/2, γ = ' + kf(o.gamma, 1) + ', d = ' + kf(o.d, 2) + ' м; Lmin = ' + kf(o.Lmin, 2) + ' м (СП 7 прил. Е)' + (o.d < 2 * o.dpuD ? '; d < 2D — ДПУ велико или стоит низко' : ''));
       h += o.comp ? vnC('Компенсация: вентилятор', kf(o.comp.Lv, 0) + ' м³/ч · ' + kf(o.comp.Psv, 0) + ' Па', 'Ga = Gsm/(1 − n) = ' + kf(o.comp.La, 0) + ' м³/ч (МР (65)) + утечки закрытых клапанов; t = ' + kf(p.tComp, 0) + ' °C', 'final')
         : vnC('Компенсация', kf(o.La, 0) + ' м³/ч', 'Ga = Gsm/(1 − n) = ' + kf(o.G, 3) + '/(1 − ' + kf(o.nDis, 2) + ') — МР (65); допустимо ' + kf(o.LaMin, 0) + '…' + kf(o.LaMax, 0) + ' м³/ч (n = −0,3…0,3) при t = ' + kf(p.tComp, 0) + ' °C');
     }
   }
   h += (o.warn || []).map(function (w) { return vnC('Внимание', 'Проверь', w, 'warn'); }).join('');
+  if (KV.mode === 'stair' && !o.ug && o.dpmax > 150 && p.N >= 5) h += '<button type="button" class="eibtn on" id="kv-to2">Разделить на 2 зоны</button>';
   if (o.adv) h += kvAdvHtml(o.adv);
   $('#kv-res').innerHTML = h;
   $('#kv-rep').innerHTML = isFinite(o.Lv) ? kvReport(p, o) : '';
-  if (isFinite(o.Lv) && window.pdv3d) { try { $('#kv-rep').insertAdjacentHTML('afterbegin', '<div class="rep-3d">' + pdv3d(KV.mode, p, o) + '</div>'); } catch (x) {} }
+  if (o.grVars) $('#kv-rep').insertAdjacentHTML('afterbegin', grVarHtml(o));
+  if (KV.mode === 'stair2' && isFinite(o.Lv)) $('#kv-rep').insertAdjacentHTML('afterbegin', '<div class="rep-3d">' + pdvScheme('stair2', p, o) + '</div>');
+  else if (isFinite(o.Lv) && window.pdv3d) { try { $('#kv-rep').insertAdjacentHTML('afterbegin', '<div class="rep-3d">' + pdv3d(KV.mode, p, o) + '</div>'); } catch (x) {} }
   /* 1.27.0: объёмный вид WebGL со страницы убран по указанию инженера (07.11): ниже есть объёмная схема информативнее. В Word лист остаётся (kvImgs). */
 }
 
@@ -261,7 +274,7 @@ function kvAdvHtml(a) {
     '<button type="button" class="eibtn on" id="kv-adv">Применить предложенные сечения</button></div>';
 }
 /* ---------- отчёт: вёрстка — kvm_rep.js ---------- */
-function kvReport(p, o, mode) { mode = mode || KV.mode; return mode === 'smk' ? repSmk(p, o) : mode === 'stair' ? repStair(p, o) : mode === 'tamb' ? repTamb(p, o) : repLift(p, o); }
+function kvReport(p, o, mode) { mode = mode || KV.mode; return mode === 'smk' ? repSmk(p, o) : mode === 'stair' ? repStair(p, o) : mode === 'stair2' ? repStair2(p, o) : mode === 'tamb' ? repTamb(p, o) : repLift(p, o); }
 
 function kvInput(e) {
   var t = e.target;
@@ -289,13 +302,17 @@ document.addEventListener('click', function (e) {
   var m = e.target.closest && e.target.closest('[data-kvm]');
   if (m) { KV.mode = m.dataset.kvm; KV.p = kvDef(KV.mode); KV.file = ''; KV.pid = null; try { localStorage.setItem('klapany-kv-mode', KV.mode); } catch (x) {} show('pdv'); return; }
   if (e.target.id === 'kv-adv' && KV.o && KV.o.adv) { var q = KV.o.adv.q; KV.p.segs = q.segs; if (q.typ) KV.p.typ = q.typ; $('#kv-form').innerHTML = kvForm(); if (window.hintsAttach) hintsAttach(); kvCalc(); return; }
+  if (e.target.id === 'kv-to2') { /* 1.40.0: те же исходные данные — на вкладку «2 зоны» */
+    var d2 = st2Def(), src = JSON.parse(JSON.stringify(KV.p)); for (var k2 in src) if (['kind', 'net', 'duct', 'h0', 'part'].indexOf(k2) < 0) d2[k2] = src[k2];
+    d2.netUp = src.net; d2.ductUp = src.duct; d2.h0up = src.h0; KV.mode = 'stair2'; KV.p = d2; KV.file = ''; KV.pid = null; try { localStorage.setItem('klapany-kv-mode', KV.mode); } catch (x) {} show('pdv'); return; }
   if (e.target.id === 'kv-new') { KV.p = kvDef(KV.mode); KV.file = ''; KV.pid = null; show('pdv'); return; }
   if (e.target.id === 'kv-retyp') { KV.p.segMode = 'typ'; KV.p.segs = kvBuildSegs(KV.p.typ); $('#kv-form').innerHTML = kvForm(); if (window.hintsAttach) hintsAttach(); kvCalc(); return; }
   if (e.target.id === 'kv-add') { KV.p.segMode = 'table'; var L = KV.p.segs, last = L[L.length - 1], prev = L[L.length - 2] || last; L.splice(L.length - 1, 0, JSON.parse(JSON.stringify(prev))); $('#kv-form').innerHTML = kvForm(); if (window.hintsAttach) hintsAttach(); kvCalc(); return; }
   var del = e.target.closest && e.target.closest('.kvdel');
   if (del) { KV.p.segMode = 'table'; if (KV.p.segs.length > 1) KV.p.segs.splice(+del.dataset.seg, 1); $('#kv-form').innerHTML = kvForm(); kvCalc(); return; }
-  if ((e.target.id === 'kv-doc' || (e.target.classList && e.target.classList.contains('kv-doc'))) && KV.o && isFinite(KV.o.Lv)) {
+  var pdf = !!(e.target.classList && e.target.classList.contains('kv-pdf'));
+  if ((pdf || e.target.id === 'kv-doc' || (e.target.classList && e.target.classList.contains('kv-doc'))) && KV.o && isFinite(KV.o.Lv)) {
     var nm = String(KV.p.system || 'ПДВ').replace(/[^0-9A-Za-zА-Яа-яЁё., -]/g, '_') + '_расчёт';
-    kvImgs(KV.mode, KV.p, KV.o, function (imgs) { repDoc(repPages(kvReport(KV.p, KV.o), imgs), nm); });
+    kvImgs(KV.mode, KV.p, KV.o, function (imgs) { (pdf ? repPdf : repDoc)(repPages(kvReport(KV.p, KV.o), imgs), nm); });
   }
 });

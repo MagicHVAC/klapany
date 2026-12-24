@@ -29,6 +29,7 @@ function schNet(r, x0, x1, y, title) {
   return h + schT(x1 - 6, y + 41, 'ΔP сети ' + schF(r.P, 1) + ' Па' + (r.add ? ' (с надбавкой ' + schF(r.add, 0) + ' %)' : ''), { a: 'end', fs: 10, b: 1 });
 }
 function pdvScheme(mode, p, o) {
+  if (mode === 'stair2') return st2Scheme(p, o);
   if (!o || !isFinite(o.Lv) || !o.rows || !o.rows.length) return '';
   var W = 680, H = 960, top = 215, bot = 900, NY = 92, FY = 160, sx = 300, h = '', N = o.rows.length, fs = N > 30 ? 8.5 : N > 20 ? 9.5 : 10.5;
   var dy = (bot - top) / N, yOf = function (k) { return bot - (k + 0.5) * dy; };

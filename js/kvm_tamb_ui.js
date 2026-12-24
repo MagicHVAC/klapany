@@ -34,7 +34,7 @@ function repTamb(p, o) {
       : repF('Расход (двери закрыты)', 'G<sub>sf</sub> = n·F<sub>d</sub>·(P<sub>+</sub>/S<sub>dsf</sub>)<sup>1/2</sup> + m·F<sub>dsl</sub>·(P<sub>+</sub>/S<sub>dsl</sub>)<sup>1/2</sup>', '', rf(o.Gsf, 3) + ' кг/с')) +
     repF('Открытый клапан на этаже ' + o.rows[0].n, 'ΔP<sub>кл</sub> = ξ<sub>кл</sub>·ρ<sub>sf</sub>·v<sub>кл</sub>²/2', 'v<sub>кл</sub> = ' + rf(o.vkl, 2) + ' м/с', rf(o.dPkl, 2) + ' Па');
   h += repSec(++n, 'Вертикальный канал по этажам');
-  h += '<p class="rep-p">Выше этажа пожара клапаны закрыты: утечка F<sub>кл</sub>·(ΔP<sub>кл</sub>/S<sub>кл</sub>)<sup>1/2</sup> и через стенки (ρ<sub>sf</sub>/3600)·Π·Δh·a·ΔP<sub>кл</sub><sup>0,65</sup> — по перепаду этажом ниже; трение λ по Кольбруку; ΔP<sub>кл</sub> = P<sub>ш</sub> − g·(h<sub>кл</sub> − h<sub>э пожара</sub>)·(ρ<sub>r</sub> − ρ<sub>sf</sub>).</p>';
+  h += '<p class="rep-p">Выше этажа пожара клапаны закрыты: утечка F<sub>кл</sub>·(ΔP<sub>кл</sub>/S<sub>кл</sub>)<sup>1/2</sup> и через стенки (ρ<sub>sf</sub>/3600)·Π·Δh·a·ΔP<sub>кл</sub><sup>0,65</sup> — по перепаду этажом ниже; трение: ' + repLam() + '; ΔP<sub>кл</sub> = P<sub>ш</sub> − g·(h<sub>кл</sub> − h<sub>э пожара</sub>)·(ρ<sub>r</sub> − ρ<sub>sf</sub>).</p>';
   h += repT(['Этаж', 'h<sub>кл</sub>, м', 'P<sub>ш</sub>, Па', 'G<sub>ш</sub>, кг/с', 'v<sub>ш</sub>, м/с', 'ΔP<sub>кл</sub>, Па', 'ΔG<sub>ш</sub>, кг/с', 'ΔG<sub>кл</sub>, кг/с'], o.rows.slice().reverse().map(function (r) {
     return [r.n + (r === o.rows[0] ? ' (пожар)' : ''), rf(r.hk, 2), rf(r.P, 2), rf(r.G, 4), rf(r.v, 2), rf(r.dPk, 2), rf(r.gW, 4), rf(r.gK, 4)]; }), 'rep-net');
   h += repSec(++n, 'Вентилятор');

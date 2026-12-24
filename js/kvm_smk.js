@@ -164,13 +164,13 @@ function smkNet(p, o) {
   };
   var s0 = p.segs[0], Fkl = smkPass(s0.vw, s0.vh), zkl = isFinite(s0.zkl) ? s0.zkl : smkZkl(s0.vw, s0.vh);
   if (!isFinite(zkl)) { o.err.push('Нет КМС клапана ' + s0.vw + '×' + s0.vh + ' мм — задай по паспорту.'); zkl = 0; }
-  var ro0 = 353 / Ts, vkl = G0 / (Fkl * ro0), dPkl = 0.5 * (zkl + s0.nodeZ) * vkl * vkl * ro0;
+  var ro0 = 353 / Ts, vkl = G0 / (Fkl * ro0), dPkl = 0.5 * (zkl + s0.nodeZ) * vkl * vkl * ro0, dPd = o.dPdpu || 0;
   o.Fkl = Fkl; o.zkl = zkl; o.vkl = vkl; o.dPkl = dPkl;
   /* узел 1: клапан + узел (82) и горизонталь (70); подсосы горизонтали — по среднему давлению */
-  var m = mix(), h = { dp: 0 }, P = -dPkl, gH = 0;
+  var m = mix(), h = { dp: 0 }, P = -dPkl - dPd, gH = 0;
   if (N > 1 && s0.hL > 0) for (var it = 0; it < 8; it++) {
-    h = fr(m.G, m.ro, m.T, s0.hA, s0.hB, s0.hL, s0.hZ); P = -dPkl - h.dp;
-    gH = leak(2 * (s0.hA + s0.hB) * s0.hL, (dPkl + Math.abs(P)) / 2); Ga = gH; m = mix();
+    h = fr(m.G, m.ro, m.T, s0.hA, s0.hB, s0.hL, s0.hZ); P = -dPkl - dPd - h.dp;
+    gH = leak(2 * (s0.hA + s0.hB) * s0.hL, (dPkl + dPd + Math.abs(P)) / 2); Ga = gH; m = mix();
   }
   var row = { i: 1, P: P, gKl: 0, gH: gH, gV: 0, Ga: Ga, G: m.G, T: m.T, ro: m.ro, hor: h, open: true };
   rows.push(row);
@@ -258,6 +258,9 @@ function smkCalc(p, noAdv) {
   else if (v === 4) smkPark(p, o);
   else { o.err.push('Неизвестный вариант ' + p.variant + '.'); return o; }
   if (o.err.length || !(o.G > 0)) return o;
+  /* 1.41.0: несколько систем на помещение — расход поровну, дальше всё на 1 систему; подбор решёток — kvm_gril.js */
+  o.Gall = o.G; o.nsys = Math.max(1, Math.round(+p.nsys) || 1); o.G = o.Gall / o.nsys;
+  if (p.gr && p.gr.on && typeof grDpu === 'function') grDpu(p, o);
   o.L = o.G / (353 / o.Tsm) * 3600;
   if (!p.segs.length) { o.err.push('Нет участков сети.'); return o; }
   smkNet(p, o); smkDpu(p, o);
